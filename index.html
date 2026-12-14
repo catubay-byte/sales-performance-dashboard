@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales Performance &amp; Revenue Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EDF1F3;--panel:#FFFFFF;--ink:#14232B;--muted:#5C6F78;--line:#D3DCE1;--teal:#0F766E;--amber:#C98A00;--coral:#C2410C;--teal-soft:#BFE3DE}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 24px 64px}
+header h1{font:600 30px/1.15 "IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;margin:0 0 4px;letter-spacing:-.2px}
+header p{margin:0;color:var(--muted);max-width:62ch}
+.filters{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 20px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.filters label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:4px}
+select{font:inherit;color:var(--ink);padding:6px 28px 6px 10px;border:1px solid var(--line);border-radius:4px;background:#fff;min-width:150px}
+select:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button{font:inherit;align-self:flex-end;padding:6px 14px;border:1px solid var(--line);background:#fff;border-radius:4px;cursor:pointer;color:var(--ink)}
+button:hover{background:var(--bg)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-bottom:20px}
+.kpi{padding:18px 20px;border-right:1px solid var(--line)}
+.kpi:last-child{border-right:0}
+.kpi .l{font-size:13px;color:var(--muted)}
+.kpi .v{font:600 30px/1.2 "IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:13px;color:var(--muted);min-height:20px}
+.up{color:var(--teal);font-weight:500}.down{color:var(--coral);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px 20px}
+.panel h2{font-size:15px;font-weight:600;margin:0 0 2px}
+.panel .sub{font-size:13px;color:var(--muted);margin:0 0 12px}
+.c12{grid-column:span 12}.c7{grid-column:span 7}.c5{grid-column:span 5}.c6{grid-column:span 6}
+.chart{position:relative;height:270px}.chart.tall{height:310px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid #EAEFF2}
+th.n,td.n{text-align:right}
+.bar{display:inline-block;height:8px;background:var(--teal-soft);border-radius:2px;vertical-align:middle;margin-right:8px}
+.insight{margin-top:20px;padding:14px 18px;border-left:3px solid var(--amber);background:#FFF9EA;font-size:14px}
+footer{margin-top:28px;color:var(--muted);font-size:13px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi{border-bottom:1px solid var(--line)}.c7,.c5,.c6{grid-column:span 12}}
+@media(max-width:520px){.kpis{grid-template-columns:1fr}.kpi{border-right:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Sales performance and revenue</h1>
+  <p>Three years of orders across four regions, three channels and three product categories. Use the filters to see where revenue is growing and where margin is leaking.</p>
+</header>
+
+<section class="filters" aria-label="Filters">
+  <label>Year<select id="fYear"></select></label>
+  <label>Region<select id="fRegion"></select></label>
+  <label>Category<select id="fCategory"></select></label>
+  <label>Channel<select id="fChannel"></select></label>
+  <button id="reset" type="button">Reset filters</button>
+</section>
+
+<section class="kpis" id="kpis" aria-label="Key metrics"></section>
+
+<section class="grid">
+  <div class="panel c12">
+    <h2 id="trendTitle">Monthly revenue</h2>
+    <p class="sub" id="trendSub">Revenue and profit by month</p>
+    <div class="chart tall"><canvas id="trend"></canvas></div>
+  </div>
+  <div class="panel c7">
+    <h2>Revenue and profit by category</h2>
+    <p class="sub">Technology brings the volume; Office Supplies the margin</p>
+    <div class="chart"><canvas id="cat"></canvas></div>
+  </div>
+  <div class="panel c5">
+    <h2>Profit margin by discount band</h2>
+    <p class="sub">Orders discounted over 20% lose money</p>
+    <div class="chart"><canvas id="disc"></canvas></div>
+  </div>
+  <div class="panel c6">
+    <h2>Regions</h2>
+    <p class="sub">Revenue and margin</p>
+    <table id="tRegion"></table>
+  </div>
+  <div class="panel c6">
+    <h2>Sales reps</h2>
+    <p class="sub">Ranked by revenue</p>
+    <table id="tRep"></table>
+  </div>
+  <div class="panel c12">
+    <h2>Sub-categories</h2>
+    <p class="sub">Revenue, profit and margin. Margins under 15% are flagged.</p>
+    <table id="tSub"></table>
+  </div>
+</section>
+
+<div class="insight" id="insight"></div>
+<footer>Data: synthetic sales orders generated by <code>src/generate_data.py</code>. Rebuild with <code>python src/build_dashboard_data.py</code>.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="data.js"></script>
+<script>
+(function(){
+const D = window.SALES_DATA, ix = {}; D.cols.forEach((c,i)=>ix[c]=i);
+const rows = D.rows.map(r=>({date:r[ix.order_date],year:+r[ix.order_date].slice(0,4),month:+r[ix.order_date].slice(5,7),
+  region:r[ix.region],channel:r[ix.channel],category:r[ix.category],sub:r[ix.sub_category],rep:r[ix.sales_rep],
+  disc:r[ix.discount],rev:r[ix.revenue],profit:r[ix.profit]}));
+const uniq = k => [...new Set(rows.map(r=>r[k]))].sort();
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const money = v => Math.abs(v)>=1e6 ? "$"+(v/1e6).toFixed(2)+"M" : Math.abs(v)>=1e3 ? "$"+(v/1e3).toFixed(1)+"k" : "$"+v.toFixed(0);
+const pct = v => (v*100).toFixed(1)+"%";
+const TEAL="#0F766E",TEALS="#8FCBC3",AMBER="#C98A00",CORAL="#C2410C",MUTED="#5C6F78";
+const filters = {fYear:["All years",...uniq("year")], fRegion:["All regions",...uniq("region")],
+  fCategory:["All categories",...uniq("category")], fChannel:["All channels",...uniq("channel")]};
+for(const id in filters){const s=document.getElementById(id);filters[id].forEach((o,i)=>{const e=document.createElement("option");e.value=i?o:"";e.textContent=o;s.appendChild(e)});s.onchange=render}
+document.getElementById("reset").onclick=()=>{for(const id in filters)document.getElementById(id).value="";render()};
+const val = id => document.getElementById(id).value;
+
+function filt(year){return rows.filter(r=>(year===null||r.year===year)&&(!val("fRegion")||r.region===val("fRegion"))&&(!val("fCategory")||r.category===val("fCategory"))&&(!val("fChannel")||r.channel===val("fChannel")))}
+const sum=(a,k)=>a.reduce((s,r)=>s+r[k],0);
+function group(a,k){const m={};a.forEach(r=>{(m[r[k]]=m[r[k]]||{rev:0,profit:0,n:0});m[r[k]].rev+=r.rev;m[r[k]].profit+=r.profit;m[r[k]].n++});return m}
+function kpis(a){const rev=sum(a,"rev"),p=sum(a,"profit");return {rev,p,n:a.length,aov:a.length?rev/a.length:0,m:rev?p/rev:0}}
+
+let charts={};
+function draw(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg)}
+Chart.defaults.font.family='"IBM Plex Sans",system-ui,sans-serif';Chart.defaults.color=MUTED;
+const axisMoney={ticks:{callback:v=>money(v)},grid:{color:"#E6ECEF"},border:{display:false}};
+
+function render(){
+  const y = val("fYear")?+val("fYear"):null;
+  const cur = filt(y), K = kpis(cur);
+  const prev = y&&y>Math.min(...rows.map(r=>r.year)) ? kpis(filt(y-1)) : null;
+  const delta=(a,b,isPts)=>{if(!prev)return "";const d=isPts?(a-b)*100:(a-b)/b*100;const cls=d>=0?"up":"down";return `<span class="${cls}">${d>=0?"▲":"▼"} ${Math.abs(d).toFixed(1)}${isPts?" pts":"%"}</span> vs ${y-1}`};
+  const items=[["Revenue",money(K.rev),delta(K.rev,prev&&prev.rev)],["Profit",money(K.p),delta(K.p,prev&&prev.p)],
+    ["Profit margin",pct(K.m),delta(K.m,prev&&prev.m,true)],["Orders",K.n.toLocaleString(),delta(K.n,prev&&prev.n)],
+    ["Average order value","$"+K.aov.toFixed(0),delta(K.aov,prev&&prev.aov)]];
+  document.getElementById("kpis").innerHTML=items.map(i=>`<div class="kpi"><div class="l">${i[0]}</div><div class="v">${i[1]}</div><div class="d">${i[2]||"&nbsp;"}</div></div>`).join("");
+
+  // Trend
+  let labels,rev,profit,prevRev=null;
+  if(y){labels=MONTHS;rev=MONTHS.map((_,i)=>sum(cur.filter(r=>r.month===i+1),"rev"));profit=MONTHS.map((_,i)=>sum(cur.filter(r=>r.month===i+1),"profit"));
+    if(prev){const p=filt(y-1);prevRev=MONTHS.map((_,i)=>sum(p.filter(r=>r.month===i+1),"rev"))}}
+  else{const keys=[...new Set(cur.map(r=>r.date.slice(0,7)))].sort();labels=keys.map(k=>MONTHS[+k.slice(5)-1]+" "+k.slice(2,4));
+    rev=keys.map(k=>sum(cur.filter(r=>r.date.startsWith(k)),"rev"));profit=keys.map(k=>sum(cur.filter(r=>r.date.startsWith(k)),"profit"))}
+  document.getElementById("trendTitle").textContent=y?`Monthly revenue in ${y}`:"Monthly revenue, all years";
+  document.getElementById("trendSub").textContent=prevRev?`Bars are ${y} revenue, the dashed line is ${y-1}, and the teal line is profit`:"Revenue (bars) and profit (line) by month";
+  const ds=[{type:"bar",label:"Revenue",data:rev,backgroundColor:TEALS,borderRadius:2,order:2},
+            {type:"line",label:"Profit",data:profit,borderColor:TEAL,backgroundColor:TEAL,tension:.3,pointRadius:2,order:1}];
+  if(prevRev)ds.push({type:"line",label:`Revenue ${y-1}`,data:prevRev,borderColor:AMBER,borderDash:[5,4],pointRadius:0,order:0});
+  draw("trend",{data:{labels,datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+    plugins:{legend:{position:"bottom"},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${money(c.parsed.y)}`}}},scales:{y:axisMoney,x:{grid:{display:false},ticks:{maxTicksLimit:y?12:18}}}}});
+
+  // Category
+  const cg=group(cur,"category"),cn=Object.keys(cg).sort((a,b)=>cg[b].rev-cg[a].rev);
+  draw("cat",{type:"bar",data:{labels:cn,datasets:[{label:"Revenue",data:cn.map(c=>cg[c].rev),backgroundColor:TEALS,borderRadius:2},{label:"Profit",data:cn.map(c=>cg[c].profit),backgroundColor:TEAL,borderRadius:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${money(c.parsed.y)}`}}},scales:{y:axisMoney,x:{grid:{display:false}}}}});
+
+  // Discount bands
+  const bands=[["No discount",0,0],["1-10%",.01,.1],["11-20%",.11,.2],["21-40%",.21,.4]];
+  const bm=bands.map(([n,lo,hi])=>{const a=cur.filter(r=>r.disc>=lo-1e-9&&r.disc<=hi+1e-9);const rv=sum(a,"rev");return rv?sum(a,"profit")/rv:0});
+  draw("disc",{type:"bar",data:{labels:bands.map(b=>b[0]),datasets:[{data:bm.map(v=>v*100),backgroundColor:bm.map(v=>v<0?CORAL:v<.15?AMBER:TEAL),borderRadius:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`Margin: ${c.parsed.y.toFixed(1)}%`}}},
+    scales:{y:{ticks:{callback:v=>v+"%"},grid:{color:"#E6ECEF"},border:{display:false}},x:{grid:{display:false}}}}});
+
+  // Tables
+  const tbl=(id,g,first,flag)=>{const keys=Object.keys(g).sort((a,b)=>g[b].rev-g[a].rev),mx=Math.max(...keys.map(k=>g[k].rev),1);
+    document.getElementById(id).innerHTML=`<thead><tr><th>${first}</th><th>Revenue</th><th class="n">Profit</th><th class="n">Margin</th></tr></thead><tbody>`+
+    keys.map(k=>{const m=g[k].rev?g[k].profit/g[k].rev:0;const low=flag&&m<.15;return `<tr><td>${k}</td><td><span class="bar" style="width:${Math.round(g[k].rev/mx*90)}px"></span>${money(g[k].rev)}</td><td class="n">${money(g[k].profit)}</td><td class="n ${low?"down":""}">${pct(m)}</td></tr>`}).join("")+"</tbody>"};
+  tbl("tRegion",group(cur,"region"),"Region",false);tbl("tRep",group(cur,"rep"),"Sales rep",false);tbl("tSub",group(cur,"sub"),"Sub-category",true);
+
+  // Insight
+  const sg=group(cur,"sub"),worst=Object.keys(sg).filter(k=>sg[k].rev).sort((a,b)=>sg[a].profit/sg[a].rev-sg[b].profit/sg[b].rev)[0];
+  const heavy=cur.filter(r=>r.disc>.2);const hl=sum(heavy,"profit");
+  document.getElementById("insight").innerHTML=cur.length?`<strong>Worth a look:</strong> ${worst} has the thinnest margin at ${pct(sg[worst].profit/sg[worst].rev)}. Orders discounted above 20% made ${hl<0?"a net loss of "+money(-hl):"only "+money(hl)} on ${money(sum(heavy,"rev"))} of revenue.`:"No orders match these filters. Reset the filters to see all data.";
+}
+render();
+})();
+</script>
+</body>
+</html>
