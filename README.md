@@ -1,4 +1,5 @@
 # Sales Performance and Revenue Dashboard
+### 🔗 [View Live Interactive Dashboard](https://github.io)
 
 An end-to-end sales analytics project: data generation, exploratory analysis, a written report, and an interactive dashboard that runs in the browser with no server.
 
