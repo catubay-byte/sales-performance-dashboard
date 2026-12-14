@@ -4,7 +4,7 @@
 An end-to-end sales analytics project: data generation, exploratory analysis, a written report, and an interactive dashboard that runs in the browser with no server.
 
 ![Monthly revenue](images/01_monthly_revenue.png)
-
+Read the full write-up in [reports/sales_report.md](reports/sales_report.md)
 ## What's inside
 
 | Path | Purpose |
